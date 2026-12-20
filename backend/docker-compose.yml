@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: aiops-postgres
+    environment:
+      POSTGRES_USER: aiops
+      POSTGRES_PASSWORD: aiops
+      POSTGRES_DB: aiops
+    ports:
+      - "5433:5432"
+    volumes:
+      - aiops_pgdata:/var/lib/postgresql/data
+volumes:
+  aiops_pgdata:

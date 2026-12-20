@@ -1,0 +1,120 @@
+{
+  "accuracy": 0.576,
+  "total": 33,
+  "per_class": {
+    "bad_code": {
+      "precision": 1.0,
+      "recall": 0.43,
+      "f1": 0.6,
+      "samples": 7
+    },
+    "cluster_down": {
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75,
+      "samples": 5
+    },
+    "credential_expiry": {
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1": 0.67,
+      "samples": 5
+    },
+    "data_quality": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.67,
+      "samples": 4
+    },
+    "quota_exceeded": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "samples": 4
+    },
+    "schema_drift": {
+      "precision": 0.67,
+      "recall": 0.5,
+      "f1": 0.57,
+      "samples": 4
+    },
+    "unknown": {
+      "precision": 0.21,
+      "recall": 0.75,
+      "f1": 0.33,
+      "samples": 4
+    }
+  },
+  "misclassified": [
+    {
+      "truth": "credential_expiry",
+      "predicted": "unknown",
+      "log": "botocore.exceptions.ClientError: An error occurred (ExpiredToken) when calling the GetObject operation: The provided token has expired."
+    },
+    {
+      "truth": "credential_expiry",
+      "predicted": "unknown",
+      "log": "Login failed for user svc_etl. Reason: The password of the account has expired."
+    },
+    {
+      "truth": "quota_exceeded",
+      "predicted": "unknown",
+      "log": "botocore.exceptions.ClientError: ThrottlingException: Rate exceeded"
+    },
+    {
+      "truth": "cluster_down",
+      "predicted": "unknown",
+      "log": "ConnectionRefusedError: [Errno 61] Connection refused to spark master at 10.0.1.5:7077"
+    },
+    {
+      "truth": "cluster_down",
+      "predicted": "unknown",
+      "log": "Spark driver node lost: executor heartbeat timed out"
+    },
+    {
+      "truth": "schema_drift",
+      "predicted": "unknown",
+      "log": "AnalysisException: cannot resolve customer_id given input columns: [order_id, amount]"
+    },
+    {
+      "truth": "schema_drift",
+      "predicted": "unknown",
+      "log": "pyspark.sql.utils.AnalysisException: Column region does not exist"
+    },
+    {
+      "truth": "data_quality",
+      "predicted": "unknown",
+      "log": "Great Expectations validation failed: expect_column_values_to_not_be_null on email (12% unexpected)"
+    },
+    {
+      "truth": "data_quality",
+      "predicted": "unknown",
+      "log": "Duplicate primary keys detected in staging.orders: 4211 duplicates"
+    },
+    {
+      "truth": "bad_code",
+      "predicted": "unknown",
+      "log": "ZeroDivisionError: division by zero in compute_margin()"
+    },
+    {
+      "truth": "bad_code",
+      "predicted": "unknown",
+      "log": "IndexError: list index out of range"
+    },
+    {
+      "truth": "bad_code",
+      "predicted": "credential_expiry",
+      "log": "ValueError: invalid literal for int() with base 10: 4010"
+    },
+    {
+      "truth": "bad_code",
+      "predicted": "quota_exceeded",
+      "log": "TypeError: expected str, got NoneType while parsing quota_config"
+    },
+    {
+      "truth": "unknown",
+      "predicted": "schema_drift",
+      "log": "FileNotFoundError: No such file: schema_v2/orders.csv"
+    }
+  ]
+}

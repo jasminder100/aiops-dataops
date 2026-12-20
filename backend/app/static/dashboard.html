@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AIOps Dashboard</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --text:#1d2330; --muted:#6b7385; --line:#e3e6ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --card:#1d222d; --text:#e8ebf2; --muted:#98a1b3; --line:#2c3342; }
+  }
+  body { font-family: -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); margin:0; padding:24px; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:20px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px; }
+  .card, .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card .n { font-size:26px; font-weight:600; }
+  .card .l { color:var(--muted); font-size:12px; margin-top:2px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:16px; margin-bottom:16px; }
+  h2 { font-size:14px; margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+  .green { background:#d9f2e1; color:#14693a; } .amber { background:#fdebc8; color:#8a5a00; }
+  .red { background:#fbd9d9; color:#9b1c1c; } .blue { background:#d9e8fb; color:#1c4f9b; } .grey { background:#e6e8ee; color:#4a5163; }
+  .bar { background:#4f7cff; height:14px; border-radius:3px; }
+  .barrow { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:12px; }
+  .barrow .lab { width:130px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  a { color:#4f7cff; text-decoration:none; }
+  .empty { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<h1>AIOps Dashboard</h1>
+<div class="sub" id="updated">Loading...</div>
+<div class="cards" id="cards"></div>
+<div class="grid">
+  <div class="panel"><h2>Pipeline health</h2><div id="health"></div></div>
+  <div class="panel"><h2>Ticket queue (open)</h2><div id="queue"></div></div>
+</div>
+<div class="grid">
+  <div class="panel"><h2>Repair time of recent recoveries (waiting for approval shown separately)</h2><div id="mttr"></div></div>
+  <div class="panel"><h2>Failure types</h2><div id="types"></div></div>
+</div>
+<div class="panel"><h2>Recent incidents</h2><div id="recent"></div></div>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badgeColor = s => ({recovered:'green', awaiting_approval:'amber', mitigated_simulated:'blue',
+  recovery_failed:'red', needs_manual_fix:'red', auto_recovering:'blue'}[s] || 'grey');
+const badge = (text, color) => `<span class="badge ${color}">${esc(text)}</span>`;
+const prioColor = p => ({P1:'red', P2:'amber', P3:'blue', P4:'grey'}[p] || 'grey');
+
+function minutesLeft(due) { return Math.round((new Date(due) - new Date()) / 60000); }
+function fmtMin(m) {
+  const a = Math.abs(m);
+  const t = a >= 120 ? Math.round(a / 60) + 'h' : a + 'm';
+  return m < 0 ? 'overdue ' + t : t + ' left';
+}
+
+async function load() {
+  const res = await fetch('/incidents');
+  const incs = (await res.json()).filter(i => i.status !== 'archived');
+  const m = await (await fetch('/metrics')).json();
+  const withT = incs.filter(i => i.ticket);
+  const recovered = incs.filter(i => i.status === 'recovered');
+  const mttrs = incs.filter(i => i.mttr_seconds != null).map(i => i.mttr_seconds);
+  const avg = mttrs.length ? (mttrs.reduce((a, b) => a + b, 0) / mttrs.length).toFixed(1) + 's' : '-';
+  const open = withT.filter(i => i.ticket.status === 'open');
+  const breached = withT.filter(i => i.ticket.breached);
+  const rate = incs.length ? Math.round(100 * recovered.length / incs.length) + '%' : '-';
+
+  const card = (n, l) => `<div class="card"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`;
+  const sec = v => v == null ? '-' : (v >= 120 ? (v / 60).toFixed(1) + 'm' : v + 's');
+  document.getElementById('cards').innerHTML =
+    card(incs.length, 'Total incidents') + card(m.recovered + ' / ' + m.total, 'Recovered') +
+    card(m.auto_fixed, 'Fixed with no human') + card(sec(m.median_repair_seconds), 'Median repair time') +
+    card(sec(m.median_mttr_seconds), 'Median MTTR (incl. waiting)') + card(open.length, 'Open tickets') +
+    card(breached.length, 'SLA breaches');
+
+  // Pipeline health: a pipeline needs attention if it has an open ticket or an unresolved incident.
+  const byDag = {};
+  incs.forEach(i => {
+    const d = byDag[i.dag_id] = byDag[i.dag_id] || {total: 0, bad: 0, last: i.detected_at};
+    d.total++;
+    const unresolved = i.status !== 'recovered' || (i.ticket && i.ticket.status === 'open');
+    if (unresolved) d.bad++;
+    if (i.detected_at > d.last) d.last = i.detected_at;
+  });
+  const dags = Object.entries(byDag);
+  document.getElementById('health').innerHTML = dags.length
+    ? '<table><tr><th>Pipeline</th><th>Status</th><th>Incidents</th><th>Last failure</th></tr>' +
+      dags.map(([name, d]) => `<tr><td>${esc(name)}</td><td>${d.bad ? badge('Needs attention (' + d.bad + ')', 'amber') : badge('Healthy', 'green')}</td><td>${d.total}</td><td>${esc(new Date(d.last).toLocaleString())}</td></tr>`).join('') + '</table>'
+    : '<div class="empty">No pipelines have failed yet.</div>';
+
+  const queue = open.slice().sort((a, b) => minutesLeft(a.ticket.sla_due_at) - minutesLeft(b.ticket.sla_due_at));
+  document.getElementById('queue').innerHTML = queue.length
+    ? '<table><tr><th>Ticket</th><th>Priority</th><th>Type</th><th>SLA</th></tr>' +
+      queue.map(i => { const m = minutesLeft(i.ticket.sla_due_at);
+        return `<tr><td><a href="/incidents/${i.id}/review">${esc(i.ticket.key)}</a></td><td>${badge(i.ticket.priority, prioColor(i.ticket.priority))}</td><td>${esc(i.incident_type)}</td><td>${badge(fmtMin(m), m < 0 ? 'red' : 'grey')}</td></tr>`; }).join('') + '</table>'
+    : '<div class="empty">No open tickets.</div>';
+
+  const lastM = m.per_incident.filter(i => i.repair_seconds != null).slice(-10);
+  const maxM = Math.max(1, ...lastM.map(i => i.repair_seconds));
+  document.getElementById('mttr').innerHTML = lastM.length
+    ? lastM.map(i => `<div class="barrow"><div class="lab">#${i.id} ${esc(i.incident_type)}</div><div class="bar" style="width:${Math.max(2, 100 * i.repair_seconds / maxM * 0.6)}%"></div><div>${i.repair_seconds}s${i.approval_wait_seconds ? ' (+' + sec(i.approval_wait_seconds) + ' waiting)' : ''}</div></div>`).join('')
+    : '<div class="empty">No recoveries yet.</div>';
+
+  const counts = {};
+  incs.forEach(i => counts[i.incident_type] = (counts[i.incident_type] || 0) + 1);
+  const maxC = Math.max(1, ...Object.values(counts));
+  document.getElementById('types').innerHTML = Object.keys(counts).length
+    ? Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="barrow"><div class="lab">${esc(k)}</div><div class="bar" style="width:${100 * v / maxC * 0.6}%"></div><div>${v}</div></div>`).join('')
+    : '<div class="empty">No failures yet.</div>';
+
+  const recent = incs.slice().reverse().slice(0, 10);
+  document.getElementById('recent').innerHTML = recent.length
+    ? '<table><tr><th>ID</th><th>Ticket</th><th>Type</th><th>Pipeline.task</th><th>Playbook</th><th>Status</th><th>MTTR</th><th></th></tr>' +
+      recent.map(i => `<tr><td>${i.id}</td><td>${esc(i.ticket ? i.ticket.key : '-')}</td><td>${esc(i.incident_type)}</td><td>${esc(i.dag_id)}.${esc(i.task_id)}</td><td>${esc(i.playbook ? i.playbook.name : i.suggested_playbook)}</td><td>${badge(i.status, badgeColor(i.status))}</td><td>${i.mttr_seconds != null ? i.mttr_seconds + 's' : '-'}</td><td>${i.ticket ? `<a href="/incidents/${i.id}/review">${i.status === 'awaiting_approval' ? 'Approve' : 'View'}</a>` : ''}</td></tr>`).join('') + '</table>'
+    : '<div class="empty">No incidents yet.</div>';
+
+  document.getElementById('updated').textContent = 'Last updated ' + new Date().toLocaleTimeString() + ' (refreshes every 10s)';
+}
+
+function tick() { load().catch(e => { document.getElementById('updated').textContent = 'Could not load data: ' + e; }); }
+tick();
+setInterval(tick, 10000);
+</script>
+</body>
+</html>

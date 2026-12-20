@@ -1,0 +1,4 @@
+incident_type,seconds
+data_quality,20.5
+bad_code,19.7
+schema_drift,33.0

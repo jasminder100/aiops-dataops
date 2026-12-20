@@ -1,0 +1,13 @@
+incident_type,seconds
+schema_drift,40.0
+quota_exceeded,15.3
+cluster_down,11.0
+data_quality,11.8
+bad_code,12.8
+schema_drift,14.0
+schema_drift,17.4
+schema_drift,12.7
+schema_drift,11.3
+data_quality,12.0
+bad_code,15.1
+quota_exceeded,16.9

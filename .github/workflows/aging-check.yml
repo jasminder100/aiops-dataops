@@ -1,0 +1,19 @@
+name: SLA aging check
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      AIOPS_URL: ${{ secrets.AIOPS_URL }}
+      AIOPS_ADMIN_KEY: ${{ secrets.AIOPS_ADMIN_KEY }}
+    steps:
+      - name: Call the aging check on the deployed backend
+        run: |
+          if [ -z "$AIOPS_URL" ] || [ -z "$AIOPS_ADMIN_KEY" ]; then
+            echo "No deployed backend configured, skipping."
+            exit 0
+          fi
+          curl -fsS -X POST -H "X-API-Key: $AIOPS_ADMIN_KEY" "$AIOPS_URL/tickets/check-aging"

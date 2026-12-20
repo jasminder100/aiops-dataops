@@ -1,0 +1,22 @@
+{
+  "incidents": 15,
+  "playbook_rerun_success": {
+    "run": 15,
+    "recovered": 15
+  },
+  "fixed_without_human": 11,
+  "recovered": 15,
+  "median_repair_seconds": 5.8,
+  "p90_repair_seconds": 8.9,
+  "median_mttr_seconds": 11.8,
+  "p90_mttr_seconds": 1258.5,
+  "tickets": 14,
+  "sla_breached": 2,
+  "escalated": 2,
+  "classified_by": {
+    "rules (before this field existed)": 14,
+    "ai": 1
+  },
+  "manual_recovery_median_seconds": 13.4,
+  "manual_full_handling_median_seconds": 70.7
+}

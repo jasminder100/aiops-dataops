@@ -1,0 +1,58 @@
+{
+  "dev_set": {
+    "accuracy": 1.0,
+    "total": 33,
+    "misclassified": []
+  },
+  "holdout_set": {
+    "accuracy": 0.625,
+    "total": 24,
+    "misclassified": [
+      {
+        "truth": "credential_expiry",
+        "predicted": "unknown",
+        "log": "AzureException: 403 Server failed to authenticate the request. Make sure the value of Authorization header is formed correctly"
+      },
+      {
+        "truth": "credential_expiry",
+        "predicted": "unknown",
+        "log": "AirflowException: Connection 'sales_db' failed: invalid password for user etl_user"
+      },
+      {
+        "truth": "quota_exceeded",
+        "predicted": "unknown",
+        "log": "ProgrammingError: Warehouse quota exhausted for resource monitor ETL_WH"
+      },
+      {
+        "truth": "cluster_down",
+        "predicted": "unknown",
+        "log": "Livy session 42 is dead: connection to Spark cluster lost"
+      },
+      {
+        "truth": "schema_drift",
+        "predicted": "unknown",
+        "log": "KeyError: 'customer_id'"
+      },
+      {
+        "truth": "schema_drift",
+        "predicted": "unknown",
+        "log": "Parquet column type mismatch: column amount expected INT64 but found BYTE_ARRAY"
+      },
+      {
+        "truth": "data_quality",
+        "predicted": "unknown",
+        "log": "dbt test failed: unique_orders_order_id (Got 126 results, configured to fail if != 0)"
+      },
+      {
+        "truth": "data_quality",
+        "predicted": "unknown",
+        "log": "Freshness check failed: source orders is 36 hours stale, max allowed 24 hours"
+      },
+      {
+        "truth": "bad_code",
+        "predicted": "unknown",
+        "log": "java.lang.NullPointerException at com.acme.etl.Transform.run(Transform.java:88)"
+      }
+    ]
+  }
+}
