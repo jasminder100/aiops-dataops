@@ -10,5 +10,27 @@ services:
       - "5433:5432"
     volumes:
       - aiops_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiops -d aiops"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: .
+    container_name: aiops-backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://aiops:aiops@postgres:5432/aiops
+      AIRFLOW_URL: http://host.docker.internal:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8010:8010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   aiops_pgdata:
