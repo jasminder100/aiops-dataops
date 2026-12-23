@@ -18,6 +18,20 @@ Data pipelines fail all the time, and usually for boring reasons: a password exp
 6. **Notify.** A Slack message goes out with the summary, suggested fixes and links.
 7. **Record.** Every action is saved in an audit trail, and a dashboard shows pipeline health, open tickets and recovery times.
 
+```mermaid
+flowchart LR
+    A["Airflow pipelines"] -->|"failure report"| B["Backend (FastAPI)"]
+    B --> C["Classify: rules, then LLM"]
+    C --> D["Ticket and SLA timer"]
+    C --> E["LLM root-cause summary"]
+    E --> F["Playbook"]
+    F -->|"low risk"| G["Re-run pipeline"]
+    F -->|"risky or AI-guessed"| H["Wait for human approval"]
+    H --> G
+    B --> I[("PostgreSQL")]
+    B --> J["Slack"]
+    B --> K["Dashboard"]
+```
 
 ## Where this helps in real life
 
@@ -70,6 +84,3 @@ The "minutes saved" part should include investigation and paperwork, not only th
 ## Built with
 
 Python, FastAPI, Apache Airflow, PostgreSQL, Docker, the OpenAI API, Slack and GitHub Actions.
-EOF
-git add README.md
-git status --short
